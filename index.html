@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MinimesaJ</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#0b1320" />
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <style>
+    :root {
+      --bg: #070d16;
+      --panel: #0f1b2d;
+      --panel-2: #15253c;
+      --line: rgba(148, 163, 184, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-2: #06b6d4;
+      --gold: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    html, body { width: 100%; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
+
+    /* Secuencia de arranque (100356_2.jpg) */
+    #splash {
+      position: fixed; inset: 0; z-index: 90;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+      background: radial-gradient(circle at 50% 42%, #133144 0%, #091320 68%, #050910 100%);
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+    #splash.hide { opacity: 0; transform: scale(1.04); pointer-events: none; }
+    .splash-logo {
+      width: 124px; height: 124px; border-radius: 28px; overflow: hidden;
+      border: 2px solid rgba(52, 211, 153, 0.65);
+      box-shadow: 0 0 36px rgba(16, 185, 129, 0.45);
+      animation: pulseLogo 1.1s ease-in-out infinite alternate;
+    }
+    .splash-logo img { width: 100%; height: 100%; object-fit: cover; }
+    .splash-title { font-size: 1.5rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; }
+    .splash-bar { width: 180px; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; }
+    .splash-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 1.1s cubic-bezier(0.22,1,0.36,1); }
+    @keyframes pulseLogo { from { transform: scale(0.96); } to { transform: scale(1.04); } }
+
+    /* Shell */
+    .app { display: flex; flex-direction: column; height: 100%; width: 100%; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px; background: rgba(11, 20, 34, 0.92); border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(8px); z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1rem; }
+    .brand img { width: 32px; height: 32px; border-radius: 9px; object-fit: cover; }
+    .top-actions { display: flex; gap: 8px; }
+    .icon-btn {
+      border: 1px solid var(--line); background: var(--panel); color: var(--text);
+      padding: 7px 11px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+    }
+    .icon-btn.primary { background: linear-gradient(135deg, #10b981, #0ea5e9); color: #04131d; border: none; }
+
+    /* Pantallas */
+    .screen { display: none; flex: 1; overflow-y: auto; padding: 16px; }
+    .screen.active { display: flex; flex-direction: column; gap: 16px; }
+
+    /* Lobby (100348.jpg) */
+    .hero-virus {
+      position: relative; border-radius: 20px; padding: 20px;
+      background: linear-gradient(135deg, rgba(16,185,129,0.22), rgba(239,68,68,0.16) 55%, rgba(15,23,42,0.95));
+      border: 1px solid rgba(52,211,153,0.45);
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      cursor: pointer; box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+    }
+    .hero-virus h2 { font-size: 1.55rem; font-weight: 900; line-height: 1.05; color: #fde047; text-shadow: 0 2px 12px rgba(0,0,0,0.5); }
+    .hero-virus p { font-size: 0.88rem; color: #e2e8f0; margin-top: 6px; }
+    .hero-virus img { width: 84px; height: 84px; border-radius: 18px; object-fit: cover; border: 2px solid rgba(255,255,255,0.25); }
+
+    .games-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px;
+    }
+    .game-card {
+      border-radius: 16px; padding: 16px 12px; text-align: center; cursor: pointer;
+      border: 1px solid var(--line); background: var(--panel);
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .game-card:active { transform: scale(0.96); }
+    .game-card .badge { font-size: 1.7rem; }
+    .game-card strong { font-size: 0.92rem; letter-spacing: 0.04em; }
+    .g-chess { border-color: rgba(59,130,246,0.55); background: linear-gradient(180deg, rgba(37,99,235,0.22), var(--panel)); }
+    .g-checkers { border-color: rgba(239,68,68,0.55); background: linear-gradient(180deg, rgba(220,38,38,0.22), var(--panel)); }
+    .g-uno { border-color: rgba(245,158,11,0.55); background: linear-gradient(180deg, rgba(217,119,6,0.22), var(--panel)); }
+    .g-ludo { border-color: rgba(16,185,129,0.55); background: linear-gradient(180deg, rgba(5,150,105,0.22), var(--panel)); }
+    .g-fish { border-color: rgba(168,85,247,0.55); background: linear-gradient(180deg, rgba(147,51,234,0.22), var(--panel)); }
+
+    .panel {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line);
+      background: var(--panel-2); color: var(--text); font-size: 0.84rem; font-weight: 700; cursor: pointer;
+    }
+    .pill.active { background: var(--accent); color: #052e16; border-color: transparent; }
+    input[type="text"] {
+      flex: 1; min-width: 140px; padding: 9px 12px; border-radius: 10px;
+      border: 1px solid var(--line); background: #091220; color: var(--text); font-size: 0.9rem;
+    }
+
+    /* Mesa de juego */
+    .stage {
+      flex: 1; min-height: 360px; border-radius: 20px; position: relative; overflow: hidden;
+      border: 1px solid var(--line);
+      background: radial-gradient(circle at 50% 45%, #164e3b 0%, #0b2236 68%, #07111d 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 14px;
+    }
+    .hud-bar { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; z-index: 2; }
+    .tag { background: rgba(2,6,23,0.72); border: 1px solid var(--line); padding: 6px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+
+    /* Tableros 2D (Ajedrez 100593_2.jpg, Damas 100595_2.png, Ludo 100342.png) */
+    .board-2d {
+      width: min(86vw, 390px); aspect-ratio: 1 / 1; display: grid;
+      border-radius: 10px; overflow: hidden; border: 4px solid #334155;
+      box-shadow: 0 14px 32px rgba(0,0,0,0.5);
+    }
+    .board-8 { grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); }
+    .cell { display: flex; align-items: center; justify-content: center; font-size: clamp(1.1rem, 4.5vw, 1.85rem); user-select: none; cursor: pointer; }
+    .cell.light { background: #f0d9b5; color: #111827; }
+    .cell.dark { background: #b58863; color: #0f172a; }
+    .chk.light { background: #f8fafc; }
+    .chk.dark { background: #0f172a; }
+    .piece-red { width: 72%; height: 72%; border-radius: 50%; background: radial-gradient(circle at 32% 30%, #fca5a5, #dc2626 65%, #7f1d1d); box-shadow: 0 3px 6px rgba(0,0,0,0.5); }
+    .piece-white { width: 72%; height: 72%; border-radius: 50%; background: radial-gradient(circle at 32% 30%, #ffffff, #cbd5e1 70%, #64748b); box-shadow: 0 3px 6px rgba(0,0,0,0.45); }
+
+    /* Mesa UNO / Virus / Go Fish */
+    .hand-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; z-index: 2; }
+    .card-ui {
+      width: 58px; height: 86px; border-radius: 10px; border: 2px solid #fff;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 1.05rem; cursor: pointer; box-shadow: 0 6px 14px rgba(0,0,0,0.4);
+      transition: transform 0.15s ease;
+    }
+    .card-ui:active { transform: translateY(-8px); }
+    .c-red { background: #ef4444; color: #fff; }
+    .c-yellow { background: #eab308; color: #111827; }
+    .c-blue { background: #2563eb; color: #fff; }
+    .c-green { background: #22c55e; color: #052e16; }
+    .c-wild { background: #111827; color: #fde047; }
+
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: rgba(15,23,42,0.95); border: 1px solid var(--accent-2); color: #f8fafc;
+      padding: 10px 16px; border-radius: 999px; font-size: 0.86rem; font-weight: 700;
+      opacity: 0; pointer-events: none; transition: all 0.25s ease; z-index: 120;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <!-- Splash -->
+  <div id="splash">
+    <div class="splash-logo"><img src="./icon.png" alt="MinimesaJ" /></div>
+    <div class="splash-title">MinimesaJ</div>
+    <div class="splash-bar"><div class="splash-fill" id="splashFill"></div></div>
+  </div>
+
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icon.png" alt="MinimesaJ" />
+        <span>MinimesaJ</span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="btnHome">Menú</button>
+        <button class="icon-btn primary" id="btnBg">Fondos</button>
+      </div>
+    </header>
+
+    <!-- Pantalla 1: Lobby -->
+    <main class="screen active" id="screenLobby">
+      <div class="hero-virus" id="openVirus">
+        <div>
+          <h2>JUGAR VIRUS!</h2>
+          <p>Offline / Bots · Sala Online (4 dígitos) · Perfil</p>
+        </div>
+        <img src="./icon.png" alt="Virus!" />
+      </div>
+
+      <div class="games-grid">
+        <div class="game-card g-chess" data-game="chess"><span class="badge">♞</span><strong>AJEDREZ</strong></div>
+        <div class="game-card g-checkers" data-game="checkers"><span class="badge">♛</span><strong>DAMAS</strong></div>
+        <div class="game-card g-uno" data-game="uno"><span class="badge">🃏</span><strong>UNO</strong></div>
+        <div class="game-card g-ludo" data-game="ludo"><span class="badge">🎲</span><strong>LUDO</strong></div>
+        <div class="game-card g-fish" data-game="fish"><span class="badge">🐟</span><strong>GO FISH</strong></div>
+      </div>
+
+      <div class="panel">
+        <div class="row">
+          <strong style="font-size:0.86rem;color:var(--muted);">PERFIL & SALA</strong>
+        </div>
+        <div class="row">
+          <input id="playerName" type="text" value="Jugador" maxlength="18" placeholder="Tu nombre" />
+          <button class="pill" id="btnCreateRoom">Crear Sala</button>
+        </div>
+        <div class="row">
+          <input id="roomCode" type="text" maxlength="4" placeholder="Código (4 dígitos)" />
+          <button class="pill active" id="btnJoinRoom">Entrar</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Pantalla 2: Config Virus! (100354.jpg, 100353.jpg, 100349.jpg, 100351.jpg) -->
+    <section class="screen" id="screenVirusSetup">
+      <div class="panel">
+        <strong>MODO VIRUS!</strong>
+        <div class="row">
+          <button class="pill active" data-vmode="offline">Offline / Bots</button>
+          <button class="pill" data-vmode="online">Online (Sala)</button>
+        </div>
+      </div>
+      <div class="panel">
+        <strong>JUGADORES</strong>
+        <div class="row">
+          <button class="pill" data-vcount="2">2 Jug.</button>
+          <button class="pill active" data-vcount="3">3 Jug.</button>
+          <button class="pill" data-vcount="4">4 Jug.</button>
+        </div>
+      </div>
+      <div class="panel">
+        <strong>CONFIGURAR</strong>
+        <div class="row"><span>😎 Tú</span><span class="tag">Humano</span></div>
+        <div class="row"><span>🦊 Bot Brisa</span><span class="tag">Bot</span></div>
+        <div class="row"><span>👾 Bot Loto</span><span class="tag">Bot</span></div>
+        <button class="icon-btn primary" id="startVirusGame">▶ Jugar</button>
+      </div>
+    </section>
+
+    <!-- Pantalla 3: Mesa de juego -->
+    <section class="screen" id="screenGame">
+      <div class="stage" id="stage">
+        <div class="hud-bar">
+          <span class="tag" id="hudTitle">Juego</span>
+          <span class="tag" id="hudTurn">Turno: Tú</span>
+          <span class="tag" id="hudTimer">30s</span>
+        </div>
+        <div id="gameMount" style="width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;"></div>
+        <div class="row" id="gameControls"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      const screens = {
+        lobby: $("screenLobby"),
+        virusSetup: $("screenVirusSetup"),
+        game: $("screenGame")
+      };
+      const state = {
+        game: "virus",
+        virusMode: "offline",
+        virusCount: 3,
+        turnSec: 30,
+        bgIndex: 0,
+        chessView: "2d",
+        chessTurn: "white",
+        chessFlip: false,
+        unoColor: "red",
+        unoHand: [],
+        ludoPos: 0,
+        fishPairs: 0
+      };
+      const backgrounds = [
+        "radial-gradient(circle at 50% 45%, #164e3b 0%, #0b2236 68%, #07111d 100%)",
+        "radial-gradient(circle at 50% 45%, #312e81 0%, #0f172a 72%, #050811 100%)",
+        "radial-gradient(circle at 50% 45%, #7f1d1d 0%, #1e1b4b 72%, #09090b 100%)"
+      ];
+
+      function toast(msg) {
+        const el = $("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => el.classList.remove("show"), 1800);
+      }
+
+      function showScreen(key) {
+        Object.values(screens).forEach((s) => s.classList.remove("active"));
+        screens[key].classList.add("active");
+      }
+
+      // Splash
+      requestAnimationFrame(() => { $("splashFill").style.width = "100%"; });
+      setTimeout(() => $("splash").classList.add("hide"), 1250);
+
+      // Service Worker
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+
+      // Topbar
+      $("btnHome").onclick = () => showScreen("lobby");
+      $("btnBg").onclick = () => {
+        state.bgIndex = (state.bgIndex + 1) % backgrounds.length;
+        $("stage").style.background = backgrounds[state.bgIndex];
+        toast("Fondo actualizado");
+      };
+
+      // Lobby & Sala
+      $("openVirus").onclick = () => showScreen("virusSetup");
+      $("btnCreateRoom").onclick = () => {
+        const code = String(Math.floor(1000 + Math.random() * 9000));
+        $("roomCode").value = code;
+        toast("Sala creada: " + code);
+      };
+      $("btnJoinRoom").onclick = () => {
+        const code = ($("roomCode").value || "").trim();
+        if (code.length < 4) return toast("Escribe un código de 4 dígitos");
+        state.game = "virus";
+        mountGame("virus");
+        showScreen("game");
+        toast("Conectado a sala " + code);
+      };
+
+      // Config Virus
+      document.querySelectorAll("[data-vmode]").forEach((btn) => {
+        btn.onclick = () => {
+          document.querySelectorAll("[data-vmode]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.virusMode = btn.dataset.vmode;
+        };
+      });
+      document.querySelectorAll("[data-vcount]").forEach((btn) => {
+        btn.onclick = () => {
+          document.querySelectorAll("[data-vcount]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          state.virusCount = Number(btn.dataset.vcount);
+        };
+      });
+      $("startVirusGame").onclick = () => {
+        state.game = "virus";
+        mountGame("virus");
+        showScreen("game");
+      };
+
+      // Juegos del grid
+      document.querySelectorAll(".game-card").forEach((card) => {
+        card.onclick = () => {
+          state.game = card.dataset.game;
+          mountGame(state.game);
+          showScreen("game");
+        };
+      });
+
+      // Reloj de turno
+      setInterval(() => {
+        if (!screens.game.classList.contains("active")) return;
+        state.turnSec = state.turnSec > 0 ? state.turnSec - 1 : 30;
+        $("hudTimer").textContent = state.turnSec + "s";
+      }, 1000);
+
+      function mountGame(type) {
+        const mount = $("gameMount");
+        const ctrl = $("gameControls");
+        mount.innerHTML = "";
+        ctrl.innerHTML = "";
+        state.turnSec = 30;
+
+        if (type === "chess") {
+          $("hudTitle").textContent = "Ajedrez (" + state.chessView.toUpperCase() + ")";
+          const initial = [
+            "♜","♞","♝","♛","♚","♝","♞","♜",
+            "♟","♟","♟","♟","♟","♟","♟","♟",
+            "","","","","","","","",
+            "","","","","","","","",
+            "","","","","","","","",
+            "","","","","","","","",
+            "♙","♙","♙","♙","♙","♙","♙","♙",
+            "♖","♘","♗","♕","♔","♗","♘","♖"
+          ];
+          const board = document.createElement("div");
+          board.className = "board-2d board-8";
+          board.style.transform = state.chessFlip ? "rotate(180deg)" : "rotate(0deg)";
+          initial.forEach((p, i) => {
+            const r = Math.floor(i / 8), c = i % 8;
+            const cell = document.createElement("div");
+            cell.className = "cell " + ((r + c) % 2 === 0 ? "light" : "dark");
+            cell.textContent = p;
+            if (state.chessFlip) cell.style.transform = "rotate(180deg)";
+            cell.onclick = () => {
+              state.chessTurn = state.chessTurn === "white" ? "black" : "white";
+              $("hudTurn").textContent = "Turno: " + (state.chessTurn === "white" ? "Blancas" : "Negras");
+              toast("Jugada registrada");
+            };
+            board.appendChild(cell);
+          });
+          mount.appendChild(board);
+
+          const bView = document.createElement("button");
+          bView.className = "pill active";
+          bView.textContent = "Vista 2D / 3D";
+          bView.onclick = () => {
+            state.chessView = state.chessView === "2d" ? "3d" : "2d";
+            mountGame("chess");
+          };
+          const bFlip = document.createElement("button");
+          bFlip.className = "pill";
+          bFlip.textContent = "Girar 180°";
+          bFlip.onclick = () => {
+            state.chessFlip = !state.chessFlip;
+            mountGame("chess");
+          };
+          ctrl.append(bView, bFlip);
+        }
+
+        if (type === "checkers") {
+          $("hudTitle").textContent = "Damas Turcas";
+          const board = document.createElement("div");
+          board.className = "board-2d board-8";
+          for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+              const cell = document.createElement("div");
+              const isDark = (r + c) % 2 === 1;
+              cell.className = "cell chk " + (isDark ? "dark" : "light");
+              if (isDark && r < 3) {
+                const d = document.createElement("div"); d.className = "piece-white"; cell.appendChild(d);
+              } else if (isDark && r > 4) {
+                const d = document.createElement("div"); d.className = "piece-red"; cell.appendChild(d);
+              }
+              board.appendChild(cell);
+            }
+          }
+          mount.appendChild(board);
+        }
+
+        if (type === "uno") {
+          $("hudTitle").textContent = "UNO Go";
+          const colors = ["red", "yellow", "blue", "green"];
+          const vals = ["1","2","3","4","5","6","7","8","9","+2","⊘","⇄"];
+          state.unoHand = Array.from({ length: 7 }, () => ({
+            color: colors[Math.floor(Math.random() * colors.length)],
+            val: vals[Math.floor(Math.random() * vals.length)]
+          }));
+          const center = document.createElement("div");
+          center.className = "card-ui c-" + state.unoColor;
+          center.textContent = "UNO";
+          const hand = document.createElement("div");
+          hand.className = "hand-row";
+          state.unoHand.forEach((card, idx) => {
+            const el = document.createElement("div");
+            el.className = "card-ui c-" + card.color;
+            el.textContent = card.val;
+            el.onclick = () => {
+              state.unoColor = card.color;
+              center.className = "card-ui c-" + card.color;
+              center.textContent = card.val;
+              el.remove();
+              toast("Carta jugada: " + card.val);
+              if (idx === 0) toast("¡UNO!");
+            };
+            hand.appendChild(el);
+          });
+          mount.append(center, hand);
+          const bDraw = document.createElement("button");
+          bDraw.className = "pill active";
+          bDraw.textContent = "Robar carta";
+          bDraw.onclick = () => mountGame("uno");
+          ctrl.appendChild(bDraw);
+        }
+
+        if (type === "ludo") {
+          $("hudTitle").textContent = "Ludo";
+          const box = document.createElement("div");
+          box.className = "tag";
+          box.style.fontSize = "1.1rem";
+          box.textContent = "Casilla: " + state.ludoPos + " / 56";
+          mount.appendChild(box);
+          const bRoll = document.createElement("button");
+          bRoll.className = "pill active";
+          bRoll.textContent = "🎲 Lanzar dado";
+          bRoll.onclick = () => {
+            const dice = Math.floor(1 + Math.random() * 6);
+            state.ludoPos = Math.min(56, state.ludoPos + dice);
+            box.textContent = "Dado: " + dice + " · Casilla: " + state.ludoPos + " / 56";
+            toast("Sacaste " + dice);
+          };
+          ctrl.appendChild(bRoll);
+        }
+
+        if (type === "virus" || type === "fish") {
+          $("hudTitle").textContent = type === "virus" ? "Virus!" : "Go Fish";
+          const hand = document.createElement("div");
+          hand.className = "hand-row";
+          const labels = type === "virus" ? ["❤️","🦠","💊","🛡️","🧪"] : ["🐟","🐠","🐡","🦈","🐙"];
+          labels.forEach((lbl) => {
+            const c = document.createElement("div");
+            c.className = "card-ui c-wild";
+            c.textContent = lbl;
+            c.onclick = () => {
+              if (type === "fish") state.fishPairs++;
+              toast(type === "virus" ? "Acción " + lbl : "Parejas: " + state.fishPairs);
+            };
+            hand.appendChild(c);
+          });
+          mount.appendChild(hand);
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
