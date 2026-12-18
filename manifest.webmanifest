@@ -1,0 +1,19 @@
+{
+  "name": "MinimesaJ",
+  "short_name": "MinimesaJ",
+  "description": "Suite de juegos: Virus!, UNO, Go Fish, Ajedrez 2D/3D, Damas Turcas y Ludo 3D.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#0b1320",
+  "theme_color": "#0b1320",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
